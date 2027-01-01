@@ -26,6 +26,7 @@ default-features = false
 features = [
     "applet",
     "wayland",
+    "tokio",
     #"multi-window",
     #"winit",
     #"wgpu",

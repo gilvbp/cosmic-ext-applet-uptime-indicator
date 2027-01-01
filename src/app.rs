@@ -4,7 +4,7 @@ use std::time::Duration;
 use procfs::Uptime;
 use cosmic::app::{Core, Task};
 use cosmic::{Application, Element};
-use cosmic::widget::{Row, Container, Text, MouseArea};
+use cosmic::widget::{Row, Container, MouseArea};
 use cosmic::iced::{time, Subscription, Alignment, Length};
 
 #[derive(Default)]
@@ -23,7 +23,7 @@ impl Application for UptimeIndicator {
     type Executor = cosmic::executor::Default;
     type Flags = ();
     type Message = Message;
-    const APP_ID: &'static str = "io.github.uptime-indicator";
+    const APP_ID: &'static str = "cosmic-ext-applet-uptime-indicator";
 
     fn core(&self) -> &Core {
         &self.core
@@ -44,25 +44,30 @@ impl Application for UptimeIndicator {
     }
 
 
-    fn view(&self) -> Element<Self::Message> {
-        // 1) Row numa linha só, centralizando o Text
+    fn view(&self) -> Element<'_, Self::Message> {
         let row = Row::new()
-            .align_y(Alignment::Center)       // ✅ alinha verticalmente ao centro
-            .push(
-                Text::new(&self.short_uptime)
-                    .size(15),
-            );
+            .align_y(Alignment::Center)
+            .push(self.core.applet.text(&self.short_uptime));
 
         let boxed = Container::new(row)
-            .padding(1)
-            .height(Length::Shrink)
+            .padding([0, self.core.applet.suggested_padding(true).0])
+            .align_y(Alignment::Center)
+            .height(Length::Fixed(
+                self.core.applet.suggested_size(true).1 as f32
+                    + 2.0 * self.core.applet.suggested_padding(true).1 as f32,
+            ))
             .width(Length::Shrink);
 
-        MouseArea::new(boxed)
-            .on_press(Message::Tick)
+        // Sem isto a janela do applet nao recebe o tamanho do conteudo no painel.
+        self.core
+            .applet
+            .autosize_window(MouseArea::new(boxed).on_press(Message::Tick))
             .into()
     }
 
+    fn style(&self) -> Option<cosmic::iced::theme::Style> {
+        Some(cosmic::applet::style())
+    }
 
     fn update(&mut self, message: Message) -> Task<Self::Message> {
         match message {
